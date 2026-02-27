@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Lab: Parallel Force System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .beam-texture { fill: url(#beamGradient); stroke: #4a5568; stroke-width: 2; }
+        .vector-arrow { transition: all 0.2s ease-out; }
+        #certificate { display: none; background: linear-gradient(135deg, #fff 0%, #f3f4f6 100%); border: 10px double #1e40af; }
+        .summary-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .summary-table th, .summary-table td { border: 1px solid #ddd; padding: 12px; text-align: left; font-size: 14px; }
+        .summary-table th { background-color: #f8fafc; color: #1e40af; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans">
+
+    <header class="bg-white border-b px-8 py-4 flex justify-between items-center shadow-sm">
+        <div>
+            <h1 class="text-2xl font-black text-blue-900 uppercase tracking-tight">Virtual Lab</h1>
+            <p class="text-base text-slate-800 font-extrabold italic">Parallel Force System on a Simply Supported Beam</p>
+        </div>
+        <div class="text-right border-l-4 border-blue-600 pl-4">
+            <p class="font-bold text-slate-800">Dr. Shivkumar Math</p>
+            <p class="text-xs text-slate-600 uppercase tracking-wider">Professor & HOD, Department of Physics</p>
+            <p class="text-xs text-slate-500">Jain College of Engineering, Belagavi</p>
+        </div>
+    </header>
+
+    <main class="p-6 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div class="bg-white rounded-xl shadow border border-slate-200 overflow-hidden">
+                <button onclick="toggleSection('theory-content')" class="w-full px-6 py-4 flex justify-between items-center bg-slate-800 text-white font-bold">
+                    <span>Subject Theory & Lab Procedure</span>
+                    <span id="theory-icon">⊕</span>
+                </button>
+                <div id="theory-content" class="hidden p-6 prose prose-slate max-w-none border-t text-sm">
+                    <h3 class="text-blue-800 font-bold">Scientific Theory</h3>
+                    <p>For a beam to be in static equilibrium, the sum of all upward forces must equal the sum of downward forces (Total Upward Reactions = Total Downward Loads), and the sum of moments about any point must be zero (Sum of Moments = 0).</p>
+                    
+                    <h3 class="text-blue-800 font-bold mt-4">Step-by-Step Procedure</h3>
+                    <div class="bg-slate-50 p-4 rounded-lg border-l-4 border-blue-500 space-y-2">
+                        <p>1. Identify the 10-meter beam with Support A (Pin) on the left and Support B (Roller) on the right.</p>
+                        <p>2. Click the "+ Add Load" button to place up to 5 point loads along the beam length.</p>
+                        <p>3. Drag the "Position" slider to move the load (0 to 10 meters) and the "Magnitude" slider to change the weight (1 to 100 Newtons).</p>
+                        <p>4. Observe the upward Reaction arrows (RA and RB) updating in real-time as the load conditions change.</p>
+                        <p>5. Review the "Calculated Step-by-Step Logic" to see the mathematical equations used to maintain equilibrium.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-slate-200 relative overflow-hidden">
+                <div class="flex justify-between items-center mb-4 text-sm">
+                    <h2 class="font-bold text-lg flex items-center gap-2 text-slate-700">
+                        <span class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
+                        Live Simulation
+                    </h2>
+                    <span class="font-mono bg-slate-100 px-2 py-1 rounded">Beam Length: 10.0m</span>
+                </div>
+
+                <svg id="visualizer" viewBox="0 0 800 300" class="w-full h-auto bg-slate-50 rounded-lg">
+                    <defs>
+                        <linearGradient id="beamGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" style="stop-color:#94a3b8" />
+                            <stop offset="50%" style="stop-color:#64748b" />
+                            <stop offset="100%" style="stop-color:#475569" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M 50 200 L 70 230 L 30 230 Z" fill="#1e40af" /> 
+                    <circle cx="750" cy="220" r="10" fill="#1e40af" />
+                    <line x1="730" y1="230" x2="770" y2="230" stroke="#1e40af" stroke-width="4" />
+                    <rect id="main-beam" x="50" y="190" width="700" height="15" rx="2" class="beam-texture" />
+                    <g id="reactions-group">
+                        <path id="RA-arrow" d="" stroke="#ef4444" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
+                        <path id="RB-arrow" d="" stroke="#ef4444" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
+                        <text id="RA-label" x="35" y="260" class="text-xs font-bold fill-red-600 font-mono">RA</text>
+                        <text id="RB-label" x="735" y="260" class="text-xs font-bold fill-red-600 font-mono">RB</text>
+                    </g>
+                    <g id="loads-container"></g>
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#ef4444" />
+                        </marker>
+                        <marker id="loadhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                            <polygon points="0 3.5, 10 0, 10 7" fill="#3b82f6" />
+                        </marker>
+                    </defs>
+                </svg>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow border border-slate-200">
+                <button onclick="toggleSection('logic-content')" class="flex justify-between w-full font-bold text-slate-700">
+                    Calculated Step-by-Step Logic 
+                    <span id="logic-icon">▼</span>
+                </button>
+                <div id="logic-content" class="hidden mt-4 space-y-3 font-mono text-sm text-slate-600 border-t pt-4">
+                    <p class="bg-blue-50 p-2 rounded">1. Sum of Moments at A = 0 (Clockwise is Positive)</p>
+                    <div id="moment-equation" class="pl-4 italic">Calculating...</div>
+                    <p class="bg-blue-50 p-2 rounded">2. Sum of Vertical Forces = 0 (Upward is Positive)</p>
+                    <div id="force-equation" class="pl-4 italic">Calculating...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-6">
+            <div class="bg-blue-900 text-white p-6 rounded-xl shadow-xl">
+                <h3 class="text-lg font-bold mb-2">Lab Objective</h3>
+                <p class="text-sm text-blue-100 leading-relaxed">
+                    Verify the principles of static equilibrium. For a beam to be stable, the sum of all downward loads must be countered by the upward reaction forces.
+                </p>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-slate-200">
+                <div class="flex justify-between items-center mb-4 border-b pb-2">
+                    <h3 class="font-bold">Control Panel</h3>
+                    <div class="flex gap-2">
+                        <button onclick="resetLab()" class="bg-red-500 hover:bg-red-600 text-white text-[10px] px-2 py-1 rounded font-bold shadow-sm transition">Reset</button>
+                        <button onclick="addLoad()" class="bg-blue-600 hover:bg-blue-700 text-white text-[10px] px-2 py-1 rounded font-bold shadow-sm transition">+ Add Load</button>
+                    </div>
+                </div>
+                <div id="controls-list" class="space-y-4 max-h-[350px] overflow-y-auto pr-2"></div>
+            </div>
+        </div>
+    </main>
+
+    <section class="max-w-7xl mx-auto px-6 pb-12 mt-6">
+        <div class="bg-white p-8 rounded-xl shadow-lg border border-slate-200">
+            <h3 class="font-bold text-xl mb-6 text-blue-900 border-b pb-2">Knowledge Assessment</h3>
+            <div id="quiz-container">
+                <p id="quiz-question" class="text-slate-700 mb-6 font-medium text-lg italic"></p>
+                <div id="quiz-options" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                <div class="mt-8 flex justify-between items-center">
+                    <span id="quiz-progress" class="text-xs font-bold text-slate-400 uppercase tracking-widest"></span>
+                    <button id="next-btn" onclick="checkAnswer()" class="hidden bg-green-600 hover:bg-green-700 text-white px-8 py-2 rounded-full font-bold shadow-lg transition">Next Question</button>
+                </div>
+            </div>
+            
+            <div id="quiz-results" class="hidden">
+                <div id="certificate" class="p-10 text-center rounded-lg shadow-2xl mb-10">
+                    <h2 class="text-3xl font-serif font-bold text-blue-900 mb-2 underline">Certificate of Completion</h2>
+                    <p class="text-slate-600 italic">This certifies that an Engineering Scholar has successfully completed the simulation for</p>
+                    <div class="my-6 border-b-2 border-slate-300 mx-auto w-2/3 py-2 text-xl font-bold uppercase tracking-widest text-slate-800">Parallel Force System on a Simply Supported Beam</div>
+                    <p class="text-xs text-slate-400">Validated by the Virtual Physics Lab Engine</p>
+                </div>
+
+                <h4 class="font-bold text-slate-800 mb-4 uppercase text-sm tracking-wide">Quiz Performance Summary Table</h4>
+                <table class="summary-table">
+                    <thead>
+                        <tr>
+                            <th>Question #</th>
+                            <th>Question</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summary-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        let loads = [{ id: Date.now(), pos: 5, mag: 50 }];
+        const BEAM_LEN = 10, SVG_WIDTH = 700, OFFSET_X = 50;
+
+        window.onload = () => { renderControls(); updateSimulation(); loadQuiz(); };
+
+        function toggleSection(id) {
+            const el = document.getElementById(id);
+            el.classList.toggle('hidden');
+            if(id === 'theory-content') document.getElementById('theory-icon').textContent = el.classList.contains('hidden') ? '⊕' : '⊖';
+        }
+
+        function resetLab() { loads = []; renderControls(); updateSimulation(); }
+
+        function addLoad() {
+            if (loads.length >= 5) return alert("Maximum 5 loads allowed.");
+            loads.push({ id: Date.now(), pos: 5, mag: 40 });
+            renderControls();
+            updateSimulation();
+        }
+
+        function removeLoad(id) {
+            loads = loads.filter(l => l.id !== id);
+            renderControls();
+            updateSimulation();
+        }
+
+        function updateLoad(id, field, val) {
+            const load = loads.find(l => l.id === id);
+            load[field] = parseFloat(val);
+            document.getElementById(`${field}-label-${id}`).textContent = val + (field === 'pos' ? 'm' : 'N');
+            updateSimulation();
+        }
+
+        function updateSimulation() {
+            const container = document.getElementById('loads-container');
+            container.innerHTML = '';
+            let sumMomentsA = 0, totalLoad = 0;
+
+            loads.forEach(load => {
+                totalLoad += load.mag;
+                sumMomentsA += (load.mag * load.pos);
+                const x = OFFSET_X + (load.pos / BEAM_LEN) * SVG_WIDTH;
+                const arrowLen = Math.min(load.mag * 1.5, 100);
+                const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                group.innerHTML = `<line x1="${x}" y1="${190 - arrowLen}" x2="${x}" y2="185" stroke="#3b82f6" stroke-width="4" marker-end="url(#loadhead)" />
+                                   <text x="${x}" y="${180 - arrowLen}" text-anchor="middle" class="text-[10px] fill-blue-600 font-bold">${load.mag}N</text>
+                                   <text x="${x}" y="210" text-anchor="middle" class="text-[9px] fill-slate-400 font-mono">${load.pos.toFixed(1)}m</text>`;
+                container.appendChild(group);
+            });
+
+            const RB = totalLoad > 0 ? sumMomentsA / BEAM_LEN : 0;
+            const RA = totalLoad - RB;
+
+            document.getElementById('RA-arrow').setAttribute('d', `M 50 250 L 50 ${240 - Math.min(RA * 1.2, 80)}`);
+            document.getElementById('RB-arrow').setAttribute('d', `M 750 250 L 750 ${240 - Math.min(RB * 1.2, 80)}`);
+            document.getElementById('RA-label').textContent = `RA: ${RA.toFixed(2)}N`;
+            document.getElementById('RB-label').textContent = `RB: ${RB.toFixed(2)}N`;
+
+            document.getElementById('moment-equation').innerHTML = `(RB x 10m) = ${loads.map(l => `(${l.mag} x ${l.pos})`).join(' + ')}  => RB = ${RB.toFixed(2)}N`;
+            document.getElementById('force-equation').innerHTML = `RA + ${RB.toFixed(2)}N = ${totalLoad.toFixed(2)}N  => RA = ${RA.toFixed(2)}N`;
+        }
+
+        function renderControls() {
+            const list = document.getElementById('controls-list');
+            list.innerHTML = loads.map(l => `
+                <div class="bg-slate-50 p-3 rounded border border-slate-200">
+                    <div class="flex justify-between mb-1"><span class="text-[10px] font-bold text-slate-400">UNIT</span><button onclick="removeLoad(${l.id})" class="text-red-500 text-[10px]">Remove</button></div>
+                    <div class="space-y-2">
+                        <div>
+                            <label class="text-[10px] block text-slate-500">POSITION: <span id="pos-label-${l.id}" class="font-bold text-blue-600">${l.pos}m</span></label>
+                            <input type="range" min="0" max="10" step="0.1" value="${l.pos}" oninput="updateLoad(${l.id}, 'pos', this.value)" class="w-full h-1 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="text-[10px] block text-slate-500">MAGNITUDE: <span id="mag-label-${l.id}" class="font-bold text-blue-600">${l.mag}N</span></label>
+                            <input type="range" min="1" max="100" step="1" value="${l.mag}" oninput="updateLoad(${l.id}, 'mag', this.value)" class="w-full h-1 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        const quizData = [
+            { q: "In a simply supported beam, the Pin support provides how many reaction components?", a: ["One (Vertical)", "Two (Vertical & Horizontal)", "Three"], c: 1 },
+            { q: "If a 100N load is exactly at the center (5m), what is RA?", a: ["25N", "50N", "100N"], c: 1 },
+            { q: "The sum of moments = 0 represents which equilibrium condition?", a: ["Translational", "Rotational", "Thermal"], c: 1 },
+            { q: "A roller support can resist horizontal movement.", a: ["True", "False"], c: 1 },
+            { q: "If all loads are vertical, horizontal reaction at the pin is:", a: ["Zero", "Infinite", "Equal to RA"], c: 0 },
+            { q: "The unit of Moment is:", a: ["Newton", "Newton-meter", "Kilogram"], c: 1 },
+            { q: "Moving a load closer to Support B increases the reaction at:", a: ["Support A", "Support B", "Neither"], c: 1 },
+            { q: "A 'Simply Supported' beam has supports at:", a: ["One end only", "Both ends", "The middle"], c: 1 },
+            { q: "Clockwise moments are typically assigned which sign?", a: ["Positive", "Negative", "Neutral"], c: 0 },
+            { q: "Sum of Upward Forces = Sum of Downward Forces. This is:", a: ["Newton's 1st Law", "Force Equilibrium", "Pascal's Law"], c: 1 }
+        ];
+
+        let currentQ = 0, userScore = [];
+
+        function loadQuiz() {
+            if (currentQ >= quizData.length) { showResults(); return; }
+            const d = quizData[currentQ];
+            document.getElementById('quiz-question').textContent = d.q;
+            document.getElementById('quiz-progress').textContent = `Question ${currentQ + 1} of 10`;
+            document.getElementById('quiz-options').innerHTML = d.a.map((opt, i) => `<button onclick="selectOption(${i})" class="w-full text-left p-3 border rounded hover:bg-blue-50 transition text-sm">${opt}</button>`).join('');
+            document.getElementById('next-btn').classList.add('hidden');
+        }
+
+        function selectOption(idx) {
+            const isCorrect = idx === quizData[currentQ].c;
+            userScore.push({ q: quizData[currentQ].q, status: isCorrect ? 'Correct' : 'Incorrect' });
+            currentQ++;
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function checkAnswer() { loadQuiz(); }
+
+        function showResults() {
+            document.getElementById('quiz-container').style.display = 'none';
+            document.getElementById('quiz-results').classList.remove('hidden');
+            document.getElementById('certificate').style.display = 'block';
+            const body = document.getElementById('summary-body');
+            body.innerHTML = userScore.map((s, i) => `<tr><td class="font-bold">${i+1}</td><td>${s.q}</td><td class="${s.status === 'Correct' ? 'text-green-600 font-bold' : 'text-red-600 font-bold'}">${s.status}</td></tr>`).join('');
+        }
+    </script>
+</body>
+</html>
